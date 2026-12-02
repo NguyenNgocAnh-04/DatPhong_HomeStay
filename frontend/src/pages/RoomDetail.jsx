@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { roomApi } from "../api/roomApi";
+import BookingForm from "../components/BookingForm";
 import { money } from "../utils/format";
 
 export default function RoomDetail() {
@@ -107,10 +108,7 @@ export default function RoomDetail() {
         </section>
 
         <aside className="detail-card">
-          <h3>Đặt phòng</h3>
-          <p className="muted">
-            Chọn ngày nhận và trả phòng để đặt homestay trực tuyến.
-          </p>
+          <BookingForm room={room} />
         </aside>
       </div>
     </main>

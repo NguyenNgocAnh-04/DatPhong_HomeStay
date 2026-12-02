@@ -7,6 +7,7 @@ import { sendSuccess } from "./utils/response.js";
 import { notFound, errorMiddleware } from "./middlewares/errorMiddleware.js";
 import userRoutes from "./routes/userRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
+import bookingRoutes from "./routes/bookingRoutes.js";
 
 dotenv.config();
 
@@ -27,9 +28,10 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Feature routes
+// Mount all feature routes
 app.use("/api/users", userRoutes);
 app.use("/api/rooms", roomRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 app.use(notFound);
 app.use(errorMiddleware);
