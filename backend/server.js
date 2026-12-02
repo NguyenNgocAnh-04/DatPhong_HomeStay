@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { connectDB } from "./config/db.js";
 import { sendSuccess } from "./utils/response.js";
 import { notFound, errorMiddleware } from "./middlewares/errorMiddleware.js";
+import roomRoutes from "./routes/roomRoutes.js";
 
 dotenv.config();
 
@@ -25,7 +26,8 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Feature routes will be mounted here by feature branches
+// Feature routes
+app.use("/api/rooms", roomRoutes);
 
 app.use(notFound);
 app.use(errorMiddleware);
