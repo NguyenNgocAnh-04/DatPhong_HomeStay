@@ -6,6 +6,7 @@ import { connectDB } from "./config/db.js";
 import { sendSuccess } from "./utils/response.js";
 import { notFound, errorMiddleware } from "./middlewares/errorMiddleware.js";
 import userRoutes from "./routes/userRoutes.js";
+import roomRoutes from "./routes/roomRoutes.js";
 
 dotenv.config();
 
@@ -28,6 +29,7 @@ app.get("/api/health", (_req, res) => {
 
 // Feature routes
 app.use("/api/users", userRoutes);
+app.use("/api/rooms", roomRoutes);
 
 app.use(notFound);
 app.use(errorMiddleware);

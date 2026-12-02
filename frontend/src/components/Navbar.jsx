@@ -33,7 +33,10 @@ export default function Navbar() {
         {user ? (
           <>
             {user.role === "admin" && (
-              <NavLink to="/admin/users">Người dùng</NavLink>
+              <>
+                <NavLink to="/admin/rooms">Quản lý phòng</NavLink>
+                <NavLink to="/admin/users">Người dùng</NavLink>
+              </>
             )}
             <NavLink to="/profile">{user.fullName}</NavLink>
             <button type="button" className="nav-logout" onClick={handleLogout}>
