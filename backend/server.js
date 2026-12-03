@@ -28,7 +28,6 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Mount all feature routes
 app.use("/api/users", userRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/bookings", bookingRoutes);

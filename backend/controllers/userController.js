@@ -25,7 +25,6 @@ const sanitizeUser = (user) => ({
   updatedAt: user.updatedAt,
 });
 
-// POST /api/users/register
 export const register = async (req, res, next) => {
   try {
     const { fullName, email, password, phone } = req.body || {};
@@ -66,7 +65,6 @@ export const register = async (req, res, next) => {
   }
 };
 
-// POST /api/users/login
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
@@ -96,7 +94,6 @@ export const login = async (req, res, next) => {
   }
 };
 
-// GET /api/users/me
 export const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
@@ -109,7 +106,6 @@ export const getMe = async (req, res, next) => {
   }
 };
 
-// PUT /api/users/me
 export const updateMe = async (req, res, next) => {
   try {
     const { fullName, phone, avatar, password } = req.body || {};
@@ -155,7 +151,6 @@ export const updateMe = async (req, res, next) => {
   }
 };
 
-// GET /api/users (Admin)
 export const getUsers = async (req, res, next) => {
   try {
     const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
@@ -191,7 +186,6 @@ export const getUsers = async (req, res, next) => {
   }
 };
 
-// GET /api/users/:id (Admin)
 export const getUserById = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -207,7 +201,6 @@ export const getUserById = async (req, res, next) => {
   }
 };
 
-// DELETE /api/users/:id (Admin)
 export const deleteUser = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
