@@ -1,8 +1,5 @@
 import mongoose from "mongoose";
 
-/**
- * Kết nối tới cơ sở dữ liệu MongoDB qua biến môi trường MONGO_URI.
- */
 export const connectDB = async () => {
   const uri = process.env.MONGO_URI;
   if (!uri) {

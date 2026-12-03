@@ -26,7 +26,6 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Feature routes
 app.use("/api/users", userRoutes);
 
 app.use(notFound);
