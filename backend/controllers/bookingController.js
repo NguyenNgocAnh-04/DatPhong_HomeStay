@@ -20,7 +20,6 @@ const buildPagination = (page, limit, total) => ({
   totalPages: Math.max(Math.ceil(total / limit), 1),
 });
 
-// Hai khoảng [aIn, aOut) và [bIn, bOut) trùng nhau khi: aIn < bOut && aOut > bIn
 const findOverlap = (roomId, checkIn, checkOut, excludeId = null) => {
   const filter = {
     room: roomId,
@@ -36,7 +35,6 @@ const isAdmin = (user) => Boolean(user) && user.role === "admin";
 const isOwner = (booking, user) =>
   String(booking.user?._id || booking.user) === String(user.id);
 
-// POST /api/bookings
 export const createBooking = async (req, res, next) => {
   try {
     const { room: roomId, checkIn, checkOut, guests, note } = req.body || {};
@@ -136,7 +134,6 @@ export const createBooking = async (req, res, next) => {
   }
 };
 
-// GET /api/bookings?status=&page=&limit=
 export const getBookings = async (req, res, next) => {
   try {
     const { page, limit, skip } = getPagination(req.query);
@@ -179,7 +176,6 @@ export const getBookings = async (req, res, next) => {
   }
 };
 
-// GET /api/bookings/:id
 export const getBookingById = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -204,7 +200,6 @@ export const getBookingById = async (req, res, next) => {
   }
 };
 
-// PATCH /api/bookings/:id
 export const updateBookingStatus = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -280,7 +275,6 @@ export const updateBookingStatus = async (req, res, next) => {
   }
 };
 
-// GET /api/bookings/stats?from=&to=&groupBy=day|month (Admin)
 export const getBookingStats = async (req, res, next) => {
   try {
     const { from, to } = req.query;
