@@ -112,13 +112,10 @@ async function listRooms(req, res, next, extraFilter = {}) {
   }
 }
 
-// GET /api/rooms
 export const getRooms = (req, res, next) => listRooms(req, res, next);
 
-// GET /api/rooms/admin (Admin)
 export const getAdminRooms = (req, res, next) => listRooms(req, res, next);
 
-// GET /api/rooms/areas
 export const getAreas = async (_req, res, next) => {
   try {
     const areas = await Room.distinct("location", { status: "available" });
@@ -133,7 +130,6 @@ export const getAreas = async (_req, res, next) => {
   }
 };
 
-// GET /api/rooms/:id
 export const getRoomById = async (req, res, next) => {
   try {
     const room = await Room.findById(req.params.id).populate(
@@ -149,7 +145,6 @@ export const getRoomById = async (req, res, next) => {
   }
 };
 
-// POST /api/rooms (Admin)
 export const createRoom = async (req, res, next) => {
   try {
     const room = await Room.create({
@@ -162,7 +157,6 @@ export const createRoom = async (req, res, next) => {
   }
 };
 
-// PUT /api/rooms/:id (Admin)
 export const updateRoom = async (req, res, next) => {
   try {
     const room = await Room.findById(req.params.id);
@@ -179,7 +173,6 @@ export const updateRoom = async (req, res, next) => {
   }
 };
 
-// DELETE /api/rooms/:id (Admin)
 export const deleteRoom = async (req, res, next) => {
   try {
     const room = await Room.findById(req.params.id);
