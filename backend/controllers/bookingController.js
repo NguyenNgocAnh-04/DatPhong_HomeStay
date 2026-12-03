@@ -1,11 +1,32 @@
 import mongoose from "mongoose";
 import Booking, { BOOKING_STATUS } from "../models/Booking.js";
 import Room from "../models/Room.js";
-import { DAY_MS, parseDate } from "../utils/date.js";
+import { DAY_MS, parseDate, parseVNDate } from "../utils/date.js";
 import { sendError, sendSuccess } from "../utils/response.js";
 
 const ROOM_FIELDS = "name images price maxGuests location address status";
 const USER_FIELDS = "fullName email phone";
+const roomLocks = new Map();
+
+const withRoomLock = async (roomId, fn) => {
+  const key = String(roomId);
+  const previous = roomLocks.get(key) || Promise.resolve();
+  let release;
+  const current = new Promise((resolve) => {
+    release = resolve;
+  });
+  const tail = previous.catch(() => {}).then(() => current);
+  roomLocks.set(key, tail);
+  await previous.catch(() => {});
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (roomLocks.get(key) === tail) {
+      roomLocks.delete(key);
+    }
+  }
+};
 
 const getPagination = (query) => {
   const page = Math.max(parseInt(query.page, 10) || 1, 1);
@@ -79,56 +100,85 @@ export const createBooking = async (req, res, next) => {
       return sendError(res, 400, "Số khách (guests) phải là số nguyên từ 1 trở lên");
     }
 
-    const room = await Room.findById(roomId);
-    if (!room) {
-      return sendError(res, 404, "Không tìm thấy phòng");
-    }
-    if (room.status !== "available") {
-      return sendError(res, 400, "Phòng hiện không khả dụng, tạm thời không nhận đặt");
-    }
-    if (guestCount > room.maxGuests) {
-      return sendError(
-        res,
-        400,
-        `Số khách vượt quá sức chứa của phòng (tối đa ${room.maxGuests} khách)`
-      );
-    }
-    if (typeof room.price !== "number") {
-      return sendError(res, 500, "Phòng chưa có giá, không thể đặt");
-    }
+    return await withRoomLock(roomId, async () => {
+      const room = await Room.findById(roomId);
+      if (!room) {
+        return sendError(res, 404, "Không tìm thấy phòng");
+      }
+      if (room.status !== "available") {
+        return sendError(
+          res,
+          400,
+          "Phòng hiện không khả dụng, tạm thời không nhận đặt"
+        );
+      }
+      if (guestCount > room.maxGuests) {
+        return sendError(
+          res,
+          400,
+          `Số khách vượt quá sức chứa của phòng (tối đa ${room.maxGuests} khách)`
+        );
+      }
+      if (typeof room.price !== "number") {
+        return sendError(res, 500, "Phòng chưa có giá, không thể đặt");
+      }
 
-    const conflict = await findOverlap(room._id, inDate, outDate);
-    if (conflict) {
-      return sendError(
-        res,
-        400,
-        "Phòng đã có người đặt trong khung giờ này, vui lòng chọn thời gian khác",
-        {
-          conflict: { checkIn: conflict.checkIn, checkOut: conflict.checkOut },
-        }
-      );
-    }
+      const conflict = await findOverlap(room._id, inDate, outDate);
+      if (conflict) {
+        return sendError(
+          res,
+          400,
+          "Phòng đã có người đặt trong khung giờ này, vui lòng chọn thời gian khác",
+          {
+            conflict: { checkIn: conflict.checkIn, checkOut: conflict.checkOut },
+          }
+        );
+      }
 
-    const nights = Math.max(1, Math.ceil((outDate - inDate) / DAY_MS));
-    const booking = await Booking.create({
-      user: req.user.id,
-      room: room._id,
-      checkIn: inDate,
-      checkOut: outDate,
-      guests: guestCount,
-      nights,
-      pricePerNight: room.price,
-      totalPrice: nights * room.price,
-      note: typeof note === "string" ? note.trim() : "",
-      status: "pending",
+      const nights = Math.max(1, Math.ceil((outDate - inDate) / DAY_MS));
+      const booking = await Booking.create({
+        user: req.user.id,
+        room: room._id,
+        checkIn: inDate,
+        checkOut: outDate,
+        guests: guestCount,
+        nights,
+        pricePerNight: room.price,
+        totalPrice: nights * room.price,
+        note: typeof note === "string" ? note.trim() : "",
+        status: "pending",
+      });
+
+      const raceConflict = await Booking.findOne({
+        _id: { $lt: booking._id },
+        room: room._id,
+        status: { $ne: "cancelled" },
+        checkIn: { $lt: outDate },
+        checkOut: { $gt: inDate },
+      }).select("checkIn checkOut");
+
+      if (raceConflict) {
+        await Booking.deleteOne({ _id: booking._id });
+        return sendError(
+          res,
+          400,
+          "Phòng đã có người đặt trong khung giờ này, vui lòng chọn thời gian khác",
+          {
+            conflict: {
+              checkIn: raceConflict.checkIn,
+              checkOut: raceConflict.checkOut,
+            },
+          }
+        );
+      }
+
+      return sendSuccess(
+        res,
+        201,
+        "Đặt phòng thành công, đơn đang chờ duyệt",
+        booking
+      );
     });
-
-    return sendSuccess(
-      res,
-      201,
-      "Đặt phòng thành công, đơn đang chờ duyệt",
-      booking
-    );
   } catch (err) {
     return next(err);
   }
@@ -211,65 +261,72 @@ export const updateBookingStatus = async (req, res, next) => {
       return sendError(res, 400, 'status chỉ nhận "confirmed" hoặc "cancelled"');
     }
 
-    const booking = await Booking.findById(req.params.id);
-    if (!booking) {
+    const initialBooking = await Booking.findById(req.params.id).select("room");
+    if (!initialBooking) {
       return sendError(res, 404, "Không tìm thấy đơn đặt phòng");
     }
 
-    const admin = isAdmin(req.user);
-
-    if (!admin) {
-      if (!isOwner(booking, req.user)) {
-        return sendError(res, 403, "Bạn không có quyền thao tác trên đơn này");
+    return await withRoomLock(initialBooking.room, async () => {
+      const booking = await Booking.findById(req.params.id);
+      if (!booking) {
+        return sendError(res, 404, "Không tìm thấy đơn đặt phòng");
       }
-      if (status !== "cancelled") {
-        return sendError(
-          res,
-          403,
-          "Bạn chỉ được hủy đơn của mình, không có quyền duyệt đơn"
+
+      const admin = isAdmin(req.user);
+
+      if (!admin) {
+        if (!isOwner(booking, req.user)) {
+          return sendError(res, 403, "Bạn không có quyền thao tác trên đơn này");
+        }
+        if (status !== "cancelled") {
+          return sendError(
+            res,
+            403,
+            "Bạn chỉ được hủy đơn của mình, không có quyền duyệt đơn"
+          );
+        }
+      }
+
+      if (booking.status === "cancelled") {
+        return sendError(res, 400, "Đơn đã bị hủy, không thể thay đổi");
+      }
+      if (booking.status === status) {
+        return sendError(res, 400, `Đơn đã ở trạng thái "${status}"`);
+      }
+      if (!admin && booking.checkIn <= new Date()) {
+        return sendError(res, 400, "Đơn đã hoặc đang diễn ra, không thể hủy");
+      }
+
+      if (status === "confirmed") {
+        const conflict = await findOverlap(
+          booking.room,
+          booking.checkIn,
+          booking.checkOut,
+          booking._id
         );
+        if (conflict) {
+          return sendError(
+            res,
+            400,
+            "Lịch phòng đã bị trùng, không thể duyệt đơn này"
+          );
+        }
       }
-    }
 
-    if (booking.status === "cancelled") {
-      return sendError(res, 400, "Đơn đã bị hủy, không thể thay đổi");
-    }
-    if (booking.status === status) {
-      return sendError(res, 400, `Đơn đã ở trạng thái "${status}"`);
-    }
-    if (!admin && booking.checkIn <= new Date()) {
-      return sendError(res, 400, "Đơn đã hoặc đang diễn ra, không thể hủy");
-    }
+      if (status === "cancelled") {
+        booking.cancelledAt = new Date();
+      }
 
-    if (status === "confirmed") {
-      const conflict = await findOverlap(
-        booking.room,
-        booking.checkIn,
-        booking.checkOut,
-        booking._id
+      booking.status = status;
+      await booking.save();
+
+      return sendSuccess(
+        res,
+        200,
+        "Cập nhật trạng thái đơn đặt phòng thành công",
+        booking
       );
-      if (conflict) {
-        return sendError(
-          res,
-          400,
-          "Lịch phòng đã bị trùng, không thể duyệt đơn này"
-        );
-      }
-    }
-
-    if (status === "cancelled") {
-      booking.cancelledAt = new Date();
-    }
-
-    booking.status = status;
-    await booking.save();
-
-    return sendSuccess(
-      res,
-      200,
-      "Cập nhật trạng thái đơn đặt phòng thành công",
-      booking
-    );
+    });
   } catch (err) {
     return next(err);
   }
@@ -286,16 +343,13 @@ export const getBookingStats = async (req, res, next) => {
 
     const range = {};
     if (from) {
-      const d = parseDate(from);
+      const d = parseVNDate(from, "00:00:00.000");
       if (!d) return sendError(res, 400, "from không đúng định dạng ngày");
       range.$gte = d;
     }
     if (to) {
-      const d = parseDate(to);
+      const d = parseVNDate(to, "23:59:59.999");
       if (!d) return sendError(res, 400, "to không đúng định dạng ngày");
-      if (/^\d{4}-\d{2}-\d{2}$/.test(to)) {
-        d.setUTCHours(23, 59, 59, 999);
-      }
       range.$lte = d;
     }
     if (range.$gte && range.$lte && range.$gte > range.$lte) {
