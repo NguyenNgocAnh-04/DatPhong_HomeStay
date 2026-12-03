@@ -2,8 +2,15 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { calcNights } from "../utils/bookingFormat";
 
+const toMs = (value) => {
+  const ms = Date.parse(value);
+  return Number.isNaN(ms) ? 0 : ms;
+};
+
 const overlaps = (a, b) =>
-  a.roomId === b.roomId && a.checkIn < b.checkOut && a.checkOut > b.checkIn;
+  a.roomId === b.roomId &&
+  toMs(a.checkIn) < toMs(b.checkOut) &&
+  toMs(a.checkOut) > toMs(b.checkIn);
 
 const useCartStore = create(
   persist(
