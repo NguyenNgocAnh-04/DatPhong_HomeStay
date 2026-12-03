@@ -1,6 +1,6 @@
 import Room from "../models/Room.js";
 import Booking from "../models/Booking.js";
-import { parseDate } from "../utils/date.js";
+import { parseVNDate } from "../utils/date.js";
 import { httpError, sendError, sendSuccess } from "../utils/response.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -57,8 +57,8 @@ async function buildFilter(query) {
   }
 
   if (checkIn || checkOut) {
-    const inDate = parseDate(checkIn);
-    const outDate = parseDate(checkOut);
+    const inDate = parseVNDate(checkIn, "14:00:00.000");
+    const outDate = parseVNDate(checkOut, "12:00:00.000");
     if (!inDate || !outDate) {
       throw httpError(400, "Vui lòng nhập đầy đủ ngày nhận và ngày trả phòng hợp lệ");
     }
