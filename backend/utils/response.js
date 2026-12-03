@@ -1,6 +1,3 @@
-/**
- * Chuẩn JSON trả về thống nhất: { success, message, data }
- */
 export const sendSuccess = (res, status, message, data = null) =>
   res.status(status).json({
     success: true,

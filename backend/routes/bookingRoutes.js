@@ -10,7 +10,6 @@ import { protect, adminOnly } from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-// "/stats" phải đặt trước "/:id"
 router.get("/stats", protect, adminOnly, getBookingStats);
 
 router.route("/").post(protect, createBooking).get(protect, getBookings);
