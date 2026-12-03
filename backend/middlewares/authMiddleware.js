@@ -1,9 +1,6 @@
 import jwt from "jsonwebtoken";
 import { sendError } from "../utils/response.js";
 
-/**
- * Xác thực JWT Bearer Token trong header Authorization.
- */
 export const protect = (req, res, next) => {
   const authHeader = req.headers.authorization;
 
@@ -25,9 +22,6 @@ export const protect = (req, res, next) => {
   }
 };
 
-/**
- * Kiểm tra quyền theo danh sách role được phép.
- */
 export const authorize = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.role)) {
     return sendError(res, 403, "Bạn không có quyền truy cập chức năng này");

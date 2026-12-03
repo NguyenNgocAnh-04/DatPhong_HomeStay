@@ -4,7 +4,6 @@
   padding: 20px 16px 48px;
 }
 
-/* Navbar */
 .navbar {
   display: flex;
   align-items: center;
@@ -70,7 +69,6 @@
   cursor: pointer;
 }
 
-/* Auth & Profile Card */
 .auth-card {
   max-width: 440px;
   margin: 36px auto;
@@ -157,7 +155,6 @@
   font-size: 0.9rem;
 }
 
-/* Shared Page Layout & Hero */
 .page {
   display: flex;
   flex-direction: column;
@@ -200,7 +197,6 @@
   color: var(--muted);
 }
 
-/* Buttons */
 .primary,
 .ghost,
 .danger-btn {
@@ -256,7 +252,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Filters */
 .filters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -293,7 +288,6 @@ button:disabled {
   flex-wrap: wrap;
 }
 
-/* Room Cards Grid */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -369,7 +363,6 @@ button:disabled {
   border-radius: 999px;
 }
 
-/* Room Detail */
 .detail-layout {
   display: grid;
   grid-template-columns: 1.4fr 1fr;
@@ -410,7 +403,6 @@ button:disabled {
   margin-bottom: 16px;
 }
 
-/* Tables & Tags */
 .table-wrap {
   overflow-x: auto;
   background: var(--surface);
@@ -474,7 +466,6 @@ button:disabled {
   color: var(--muted);
 }
 
-/* Pagination */
 .pager {
   display: flex;
   align-items: center;
@@ -498,7 +489,6 @@ button:disabled {
   border-color: var(--accent);
 }
 
-/* Modal */
 .overlay {
   position: fixed;
   inset: 0;
@@ -564,7 +554,6 @@ button:disabled {
   margin-top: 8px;
 }
 
-/* Helpers */
 .muted {
   color: var(--muted);
   margin: 0;

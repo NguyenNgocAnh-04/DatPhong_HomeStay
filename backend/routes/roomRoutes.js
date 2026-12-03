@@ -13,13 +13,11 @@ import { validateId, validateRoom } from "../middlewares/validateRoom.js";
 
 const router = express.Router();
 
-// Public routes
 router.get("/areas", getAreas);
 router.get("/admin", protect, adminOnly, getAdminRooms);
 router.get("/", getRooms);
 router.get("/:id", validateId, getRoomById);
 
-// Admin routes
 router.post("/", protect, adminOnly, validateRoom(false), createRoom);
 router.put("/:id", protect, adminOnly, validateId, validateRoom(true), updateRoom);
 router.delete("/:id", protect, adminOnly, validateId, deleteRoom);
