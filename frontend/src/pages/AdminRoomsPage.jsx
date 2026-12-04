@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { roomApi } from "../api/roomApi";
 import Pagination from "../components/Pagination";
 import RoomForm from "../components/RoomForm";
+import ConfirmModal from "../components/ConfirmModal";
+import { TableSkeleton } from "../components/Skeleton";
+import { SearchIcon } from "../components/Icons";
 import { money } from "../utils/format";
 
 const LIMIT = 8;
@@ -25,10 +28,9 @@ export default function AdminRoomsPage() {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
     try {
       const res = await roomApi.getAdminRooms({
         ...applied,
@@ -36,6 +38,7 @@ export default function AdminRoomsPage() {
         limit: LIMIT,
       });
       setData(res.data);
+      setError("");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -44,12 +47,21 @@ export default function AdminRoomsPage() {
   }, [applied, page]);
 
   useEffect(() => {
-    load();
+    let alive = true;
+    Promise.resolve().then(() => {
+      if (alive) {
+        setLoading(true);
+        load();
+      }
+    });
+    return () => {
+      alive = false;
+    };
   }, [load]);
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(""), 2500);
+    const t = setTimeout(() => setToast(""), 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -58,11 +70,13 @@ export default function AdminRoomsPage() {
 
   const search = (e) => {
     e.preventDefault();
+    setLoading(true);
     setPage(1);
     setApplied(filters);
   };
 
   const reset = () => {
+    setLoading(true);
     setFilters(initialFilters);
     setApplied(initialFilters);
     setPage(1);
@@ -80,6 +94,7 @@ export default function AdminRoomsPage() {
         setToast("Đã cập nhật phòng");
       }
       setEditing(null);
+      setLoading(true);
       load();
     } catch (err) {
       setError(err.message);
@@ -89,36 +104,59 @@ export default function AdminRoomsPage() {
   };
 
   const confirmDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
     try {
       await roomApi.deleteRoom(toDelete._id);
-      setToast("Đã xóa phòng");
+      setToast("Đã xóa phòng thành công");
       setToDelete(null);
       if (data.rooms.length === 1 && page > 1) {
         setPage((p) => p - 1);
       } else {
+        setLoading(true);
         load();
       }
     } catch (err) {
       setError(err.message);
       setToDelete(null);
+    } finally {
+      setDeleting(false);
     }
   };
+
+  const availableCount = data.rooms.filter((r) => r.status === "available").length;
+  const unavailableCount = data.rooms.filter((r) => r.status !== "available").length;
 
   return (
     <main className="page">
       <header className="top">
         <div>
           <h1>Quản lý phòng Homestay</h1>
-          <p>{data.total} phòng trên hệ thống</p>
+          <p>{data.total} phòng đang quản lý trên hệ thống</p>
         </div>
         <button
           type="button"
-          className="primary"
+          className="sn-btn sn-btn--primary"
           onClick={() => setEditing("new")}
         >
-          Thêm phòng
+          + Thêm phòng mới
         </button>
       </header>
+
+      <section className="sn-kpi-grid">
+        <div className="sn-kpi-card">
+          <span>Tổng phòng khớp điều kiện</span>
+          <strong>{data.total}</strong>
+        </div>
+        <div className="sn-kpi-card sn-kpi-card--emerald">
+          <span>Đang mở đặt (trang này)</span>
+          <strong>{availableCount}</strong>
+        </div>
+        <div className="sn-kpi-card sn-kpi-card--orange">
+          <span>Tạm ngừng (trang này)</span>
+          <strong>{unavailableCount}</strong>
+        </div>
+      </section>
 
       <form className="filters" onSubmit={search}>
         <label>
@@ -174,10 +212,11 @@ export default function AdminRoomsPage() {
           </select>
         </label>
         <div className="search-actions">
-          <button className="primary" type="submit">
+          <button className="sn-btn sn-btn--navy sn-btn--sm" type="submit">
+            <SearchIcon size={15} />
             Lọc
           </button>
-          <button className="ghost" type="button" onClick={reset}>
+          <button className="sn-btn sn-btn--outline sn-btn--sm" type="button" onClick={reset}>
             Xóa lọc
           </button>
         </div>
@@ -190,66 +229,100 @@ export default function AdminRoomsPage() {
       )}
 
       <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Tên phòng</th>
-              <th>Khu vực</th>
-              <th>Giá / đêm</th>
-              <th>Khách tối đa</th>
-              <th>Trạng thái</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
+        {loading ? (
+          <TableSkeleton rows={5} cols={6} />
+        ) : (
+          <table>
+            <thead>
               <tr>
-                <td colSpan="6" className="empty">
-                  Đang tải...
-                </td>
+                <th>Phòng Homestay</th>
+                <th>Khu vực</th>
+                <th>Giá / đêm</th>
+                <th>Khách tối đa</th>
+                <th>Trạng thái</th>
+                <th></th>
               </tr>
-            ) : data.rooms.length === 0 ? (
-              <tr>
-                <td colSpan="6" className="empty">
-                  Chưa có phòng nào khớp. Hãy thêm phòng mới hoặc xóa bộ lọc.
-                </td>
-              </tr>
-            ) : (
-              data.rooms.map((r) => (
-                <tr key={r._id}>
-                  <td className="strong">{r.name}</td>
-                  <td>{r.location}</td>
-                  <td>{money(r.price)}</td>
-                  <td>{r.maxGuests} khách</td>
-                  <td>
-                    <span className={`tag ${r.status}`}>
-                      {r.status === "available" ? "Sẵn sàng" : "Tạm ngừng"}
-                    </span>
-                  </td>
-                  <td className="ops">
-                    <button
-                      type="button"
-                      className="link"
-                      onClick={() => setEditing(r)}
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      className="link danger"
-                      onClick={() => setToDelete(r)}
-                    >
-                      Xóa
-                    </button>
+            </thead>
+            <tbody>
+              {data.rooms.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="empty">
+                    Chưa có phòng nào khớp. Hãy thêm phòng mới hoặc xóa bộ lọc.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                data.rooms.map((r) => (
+                  <tr key={r._id}>
+                    <td className="strong">
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        {r.images?.[0] ? (
+                          <img
+                            src={r.images[0]}
+                            alt={r.name}
+                            style={{
+                              width: 46,
+                              height: 34,
+                              objectFit: "cover",
+                              borderRadius: 7,
+                              flexShrink: 0,
+                            }}
+                          />
+                        ) : (
+                          <span
+                            style={{
+                              width: 46,
+                              height: 34,
+                              borderRadius: 7,
+                              background: "var(--sky-100)",
+                              flexShrink: 0,
+                            }}
+                          />
+                        )}
+                        <span>{r.name}</span>
+                      </div>
+                    </td>
+                    <td>{r.location}</td>
+                    <td>{money(r.price)}</td>
+                    <td>{r.maxGuests} khách</td>
+                    <td>
+                      <span
+                        className={`tag ${r.status === "available" ? "ok" : "off"}`}
+                      >
+                        {r.status === "available" ? "Sẵn sàng" : "Tạm ngừng"}
+                      </span>
+                    </td>
+                    <td className="ops">
+                      <button
+                        type="button"
+                        className="link"
+                        onClick={() => setEditing(r)}
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        className="link danger"
+                        onClick={() => setToDelete(r)}
+                      >
+                        Xóa
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <Pagination page={page} totalPages={data.totalPages} onChange={setPage} />
+      <Pagination
+        page={page}
+        totalPages={data.totalPages}
+        onChange={(nextPage) => {
+          setLoading(true);
+          setPage(nextPage);
+        }}
+      />
 
       {editing && (
         <RoomForm
@@ -260,30 +333,19 @@ export default function AdminRoomsPage() {
         />
       )}
 
-      {toDelete && (
-        <div className="overlay" onClick={() => setToDelete(null)}>
-          <div className="modal small" onClick={(e) => e.stopPropagation()}>
-            <h2>Xóa phòng?</h2>
-            <p>“{toDelete.name}” sẽ bị xóa vĩnh viễn.</p>
-            <div className="actions">
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => setToDelete(null)}
-              >
-                Giữ lại
-              </button>
-              <button
-                type="button"
-                className="danger-btn"
-                onClick={confirmDelete}
-              >
-                Xóa phòng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={Boolean(toDelete)}
+        title="Xóa phòng Homestay"
+        message={
+          toDelete
+            ? `Phòng "${toDelete.name}" sẽ bị xóa khỏi hệ thống. Nếu phòng đang có đơn chưa kết thúc, hệ thống sẽ chặn để bảo toàn dữ liệu.`
+            : ""
+        }
+        confirmLabel="Xóa phòng"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setToDelete(null)}
+      />
 
       {toast && (
         <div className="toast" role="status">
