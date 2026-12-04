@@ -16,7 +16,8 @@ export default function AdminStatsPage() {
   const [to, setTo] = useState("");
   const [groupBy, setGroupBy] = useState("day");
   const [data, setData] = useState({
-    summary: { totalRevenue: 0, bookingCount: 0 },
+    totalRevenue: 0,
+    totalBookings: 0,
     series: [],
   });
   const [loading, setLoading] = useState(true);
@@ -25,22 +26,27 @@ export default function AdminStatsPage() {
   useEffect(() => {
     let alive = true;
     Promise.resolve().then(() => {
-      if (alive) setLoading(true);
+      if (!alive) return;
+      setLoading(true);
+      bookingApi
+        .getStats({ from, to, groupBy })
+        .then((res) => {
+          if (alive && res.data) {
+            setData({
+              totalRevenue: res.data.totalRevenue || 0,
+              totalBookings: res.data.totalBookings || 0,
+              series: Array.isArray(res.data.series) ? res.data.series : [],
+            });
+            setError("");
+          }
+        })
+        .catch((err) => {
+          if (alive) setError(err.message);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
     });
-    bookingApi
-      .getStats({ from, to, groupBy })
-      .then((res) => {
-        if (alive) {
-          setData(res.data);
-          setError("");
-        }
-      })
-      .catch((err) => {
-        if (alive) setError(err.message);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
 
     return () => {
       alive = false;
@@ -48,7 +54,6 @@ export default function AdminStatsPage() {
   }, [from, to, groupBy]);
 
   const applyPreset = (daysBack) => {
-    setLoading(true);
     if (!daysBack) {
       setFrom("");
       setTo("");
@@ -61,12 +66,13 @@ export default function AdminStatsPage() {
     setTo(formatInputDate(end));
   };
 
-  const maxRev = Math.max(...data.series.map((s) => s.revenue), 1);
+  const series = data.series || [];
+  const totalRevenue = data.totalRevenue || 0;
+  const totalBookings = data.totalBookings || 0;
+  const maxRev = Math.max(...series.map((s) => s.revenue), 1);
   const avgPerBooking =
-    data.summary.bookingCount > 0
-      ? Math.round(data.summary.totalRevenue / data.summary.bookingCount)
-      : 0;
-  const peakRow = data.series.reduce(
+    totalBookings > 0 ? Math.round(totalRevenue / totalBookings) : 0;
+  const peakRow = series.reduce(
     (best, row) => (!best || row.revenue > best.revenue ? row : best),
     null
   );
@@ -85,20 +91,14 @@ export default function AdminStatsPage() {
           <button
             type="button"
             className={`bk-pill-tab ${groupBy === "day" ? "is-active" : ""}`}
-            onClick={() => {
-              setLoading(true);
-              setGroupBy("day");
-            }}
+            onClick={() => setGroupBy("day")}
           >
             Theo ngày
           </button>
           <button
             type="button"
             className={`bk-pill-tab ${groupBy === "month" ? "is-active" : ""}`}
-            onClick={() => {
-              setLoading(true);
-              setGroupBy("month");
-            }}
+            onClick={() => setGroupBy("month")}
           >
             Theo tháng
           </button>
@@ -113,10 +113,7 @@ export default function AdminStatsPage() {
               <input
                 type="date"
                 value={from}
-                onChange={(e) => {
-                  setLoading(true);
-                  setFrom(e.target.value);
-                }}
+                onChange={(e) => setFrom(e.target.value)}
               />
             </label>
             <label className="bk-field" style={{ marginBottom: 0 }}>
@@ -124,10 +121,7 @@ export default function AdminStatsPage() {
               <input
                 type="date"
                 value={to}
-                onChange={(e) => {
-                  setLoading(true);
-                  setTo(e.target.value);
-                }}
+                onChange={(e) => setTo(e.target.value)}
               />
             </label>
           </div>
@@ -149,7 +143,7 @@ export default function AdminStatsPage() {
             </button>
             <button
               type="button"
-              className="sn-chip"
+              className={`sn-chip ${!from && !to ? "is-selected" : ""}`}
               onClick={() => applyPreset(0)}
             >
               Toàn thời gian
@@ -167,11 +161,11 @@ export default function AdminStatsPage() {
       <section className="sn-kpi-grid sn-kpi-grid--4">
         <div className="sn-kpi-card sn-kpi-card--emerald">
           <span>Tổng doanh thu (đã xác nhận)</span>
-          <strong>{formatVND(data.summary.totalRevenue)}</strong>
+          <strong>{formatVND(totalRevenue)}</strong>
         </div>
         <div className="sn-kpi-card">
           <span>Số lượt đặt hoàn tất</span>
-          <strong>{data.summary.bookingCount} đơn</strong>
+          <strong>{totalBookings} đơn</strong>
         </div>
         <div className="sn-kpi-card sn-kpi-card--orange">
           <span>Giá trị trung bình / đơn</span>
@@ -179,7 +173,7 @@ export default function AdminStatsPage() {
         </div>
         <div className="sn-kpi-card">
           <span>Mốc cao nhất</span>
-          <strong>{peakRow ? peakRow.label : "—"}</strong>
+          <strong>{peakRow ? peakRow.period : "—"}</strong>
         </div>
       </section>
 
@@ -187,7 +181,7 @@ export default function AdminStatsPage() {
         <div className="bk-card">
           <TableSkeleton rows={4} cols={3} />
         </div>
-      ) : data.series.length === 0 ? (
+      ) : series.length === 0 ? (
         <p className="bk-empty">
           Chưa có dữ liệu đơn đã xác nhận trong khoảng thời gian đã chọn.
         </p>
@@ -195,7 +189,10 @@ export default function AdminStatsPage() {
         <>
           <section className="bk-card">
             <div className="bk-chart-head">
-              <h2 className="bk-subtitle" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <h2
+                className="bk-subtitle"
+                style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}
+              >
                 <BarChartIcon size={18} />
                 Biểu đồ doanh thu trực quan
               </h2>
@@ -204,11 +201,11 @@ export default function AdminStatsPage() {
               </span>
             </div>
             <div className="bk-bars">
-              {data.series.map((s) => (
+              {series.map((s) => (
                 <div
-                  key={s.label}
+                  key={s.period}
                   className="bk-bar-col"
-                  title={`${s.label}: ${formatVND(s.revenue)} (${s.bookings} đơn)`}
+                  title={`${s.period}: ${formatVND(s.revenue)} (${s.bookings} đơn)`}
                 >
                   <span className="bk-bar-val">
                     {s.revenue >= 1000000
@@ -219,7 +216,7 @@ export default function AdminStatsPage() {
                     className="bk-bar"
                     style={{ height: `${Math.max(8, (s.revenue / maxRev) * 165)}px` }}
                   />
-                  <span>{s.label}</span>
+                  <span>{s.period}</span>
                 </div>
               ))}
             </div>
@@ -236,15 +233,15 @@ export default function AdminStatsPage() {
                 </tr>
               </thead>
               <tbody>
-                {data.series.map((s) => {
+                {series.map((s) => {
                   const share =
-                    data.summary.totalRevenue > 0
-                      ? ((s.revenue / data.summary.totalRevenue) * 100).toFixed(1)
+                    totalRevenue > 0
+                      ? ((s.revenue / totalRevenue) * 100).toFixed(1)
                       : "0.0";
                   return (
-                    <tr key={s.label}>
+                    <tr key={s.period}>
                       <td>
-                        <strong>{s.label}</strong>
+                        <strong>{s.period}</strong>
                       </td>
                       <td>{s.bookings} đơn</td>
                       <td>

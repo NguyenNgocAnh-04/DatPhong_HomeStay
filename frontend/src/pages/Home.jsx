@@ -83,7 +83,6 @@ export default function Home() {
         setViewMode("wishlist");
       } else if (locParam) {
         setViewMode("all");
-        setLoading(true);
         setFilters((prev) => ({ ...prev, location: locParam }));
         setApplied((prev) => ({ ...prev, location: locParam }));
         setPage(1);
@@ -93,20 +92,24 @@ export default function Home() {
 
   useEffect(() => {
     let alive = true;
-    roomApi
-      .getRooms({ ...applied, status: "available", page, limit: LIMIT })
-      .then((res) => {
-        if (alive) {
-          setData(res.data);
-          setError("");
-        }
-      })
-      .catch((err) => {
-        if (alive) setError(err.message);
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
+    Promise.resolve().then(() => {
+      if (!alive) return;
+      setLoading(true);
+      roomApi
+        .getRooms({ ...applied, status: "available", page, limit: LIMIT })
+        .then((res) => {
+          if (alive) {
+            setData(res.data);
+            setError("");
+          }
+        })
+        .catch((err) => {
+          if (alive) setError(err.message);
+        })
+        .finally(() => {
+          if (alive) setLoading(false);
+        });
+    });
 
     return () => {
       alive = false;
@@ -155,7 +158,6 @@ export default function Home() {
     const nextAmenities = nextList.join(", ");
     const nextFilters = { ...filters, amenities: nextAmenities };
     setFilters(nextFilters);
-    setLoading(true);
     setViewMode("all");
     setPage(1);
     setApplied(nextFilters);
@@ -171,17 +173,15 @@ export default function Home() {
     }
     setFormError("");
     setViewMode("all");
-    setLoading(true);
     setPage(1);
-    setApplied(filters);
+    setApplied({ ...filters });
   };
 
   const reset = () => {
     const base = createInitialFilters("");
     setFilters(base);
-    setApplied(base);
+    setApplied({ ...base });
     setViewMode("all");
-    setLoading(true);
     setPage(1);
     setFormError("");
     if (searchParams.toString()) {
@@ -194,7 +194,6 @@ export default function Home() {
     setFilters(next);
     setApplied(next);
     setViewMode("all");
-    setLoading(true);
     setPage(1);
     const el = document.getElementById("explore");
     if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -237,7 +236,7 @@ export default function Home() {
   }, [areas]);
 
   return (
-    <div>
+    <main>
       <section className="sn-hero">
         <div className="sn-shell sn-hero__grid">
           <div>
@@ -694,7 +693,6 @@ export default function Home() {
               page={page}
               totalPages={data.totalPages}
               onChange={(nextPage) => {
-                setLoading(true);
                 setPage(nextPage);
                 const el = document.getElementById("explore");
                 if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -891,6 +889,6 @@ export default function Home() {
           {toast}
         </div>
       )}
-    </div>
+    </main>
   );
 }

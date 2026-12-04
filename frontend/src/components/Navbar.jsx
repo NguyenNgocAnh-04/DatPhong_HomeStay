@@ -236,11 +236,11 @@ export default function Navbar() {
             </NavLink>
             {user && (
               <NavLink to="/bookings" className="sn-navlink">
-                Lịch sử đặt phòng
+                Lịch sử
               </NavLink>
             )}
             <a href="/#guide" className="sn-navlink">
-              Hướng dẫn đặt
+              Hướng dẫn
             </a>
             <a href="/#faq" className="sn-navlink">
               Hỏi đáp

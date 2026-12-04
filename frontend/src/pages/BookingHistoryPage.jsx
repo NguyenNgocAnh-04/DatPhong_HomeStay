@@ -101,7 +101,6 @@ export default function BookingHistoryPage() {
               aria-selected={status === tab.value}
               className={`bk-pill-tab ${status === tab.value ? "is-active" : ""}`}
               onClick={() => {
-                setLoading(true);
                 setStatus(tab.value);
                 setPage(1);
               }}
@@ -214,10 +213,7 @@ export default function BookingHistoryPage() {
       <Pagination
         page={data.pagination.page}
         totalPages={data.pagination.totalPages}
-        onChange={(nextPage) => {
-          setLoading(true);
-          setPage(nextPage);
-        }}
+        onChange={(nextPage) => setPage(nextPage)}
       />
 
       <ConfirmModal

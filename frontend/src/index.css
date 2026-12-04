@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light only;
   --navy-950: #05163a;
   --navy-900: #08265d;
   --navy-800: #0c357e;
@@ -48,12 +49,15 @@
 
 html {
   scroll-behavior: smooth;
+  background-color: #f6f9fd;
+  color-scheme: light only;
 }
 
 body {
   margin: 0;
   font-family: var(--font-sans);
   color: var(--ink);
+  background-color: #f6f9fd;
   background: var(--bg);
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;

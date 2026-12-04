@@ -70,15 +70,13 @@ export default function AdminRoomsPage() {
 
   const search = (e) => {
     e.preventDefault();
-    setLoading(true);
     setPage(1);
-    setApplied(filters);
+    setApplied({ ...filters });
   };
 
   const reset = () => {
-    setLoading(true);
     setFilters(initialFilters);
-    setApplied(initialFilters);
+    setApplied({ ...initialFilters });
     setPage(1);
   };
 
@@ -318,10 +316,7 @@ export default function AdminRoomsPage() {
       <Pagination
         page={page}
         totalPages={data.totalPages}
-        onChange={(nextPage) => {
-          setLoading(true);
-          setPage(nextPage);
-        }}
+        onChange={(nextPage) => setPage(nextPage)}
       />
 
       {editing && (

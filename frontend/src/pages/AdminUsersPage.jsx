@@ -57,7 +57,6 @@ export default function AdminUsersPage() {
 
   const handleSearch = (e) => {
     e.preventDefault();
-    setLoading(true);
     setPage(1);
     setAppliedKeyword(keyword);
   };
@@ -124,7 +123,6 @@ export default function AdminUsersPage() {
           <select
             value={roleFilter}
             onChange={(e) => {
-              setLoading(true);
               setRoleFilter(e.target.value);
               setPage(1);
             }}
@@ -143,7 +141,6 @@ export default function AdminUsersPage() {
             className="sn-btn sn-btn--outline sn-btn--sm"
             type="button"
             onClick={() => {
-              setLoading(true);
               setKeyword("");
               setAppliedKeyword("");
               setRoleFilter("");
@@ -233,10 +230,7 @@ export default function AdminUsersPage() {
       <Pagination
         page={page}
         totalPages={data.totalPages}
-        onChange={(nextPage) => {
-          setLoading(true);
-          setPage(nextPage);
-        }}
+        onChange={(nextPage) => setPage(nextPage)}
       />
 
       <ConfirmModal

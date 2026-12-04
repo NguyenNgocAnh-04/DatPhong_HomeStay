@@ -22,7 +22,7 @@ export default function App() {
     <div className="sn-app">
       <ScrollProgress />
       <Navbar />
-      <main className="sn-main">
+      <div className="sn-main">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/rooms" element={<Home />} />
@@ -88,7 +88,7 @@ export default function App() {
           />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </main>
+      </div>
       <Footer />
       <SupportWidget />
     </div>
