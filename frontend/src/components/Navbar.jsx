@@ -10,9 +10,7 @@ import {
   ChevronDownIcon,
   HeartIcon,
   MapPinIcon,
-  PhoneIcon,
   ShieldCheckIcon,
-  SparklesIcon,
 } from "./Icons";
 
 export default function Navbar() {
@@ -84,82 +82,80 @@ export default function Navbar() {
 
   return (
     <header className={`sn-header ${scrolled ? "is-scrolled" : ""}`}>
-      <div className="sn-topbar">
-        <div className="sn-shell sn-topbar__inner">
-          <div className="sn-topbar__left">
-            <span className="sn-topbar__item">
-              <PhoneIcon size={14} />
-              Hotline đặt phòng: <strong>1900 6868</strong>
-            </span>
-            <span className="sn-topbar__dot" />
-            <span className="sn-topbar__item">Hỗ trợ 07:00 – 22:00 hằng ngày</span>
-          </div>
-          <div className="sn-topbar__right">
-            <span className="sn-topbar__pill">
-              <SparklesIcon size={13} />
-              Nhận phòng 14:00 • Trả phòng 12:00 • Giá niêm yết minh bạch
-            </span>
-          </div>
-        </div>
-      </div>
-
       <div className="sn-header__main">
         <div className="sn-shell sn-header__row">
           <Link to="/" className="sn-brand" onClick={() => setOpen(false)}>
             <BrandLogoIcon size={34} />
             <div className="sn-brand__text">
               <span className="sn-brand__name">StayNest</span>
-              <span className="sn-brand__tag">Homestay Booking</span>
+              <span className="sn-brand__tag">Boutique Stays</span>
             </div>
           </Link>
 
-          <div className="sn-header__mega-wrap" ref={megaRef}>
-            <button
-              type="button"
-              className={`sn-area-trigger ${megaOpen ? "is-open" : ""}`}
-              aria-expanded={megaOpen}
-              onClick={() => setMegaOpen((prev) => !prev)}
-            >
-              <MapPinIcon size={16} />
-              <span>Điểm đến</span>
-              <ChevronDownIcon size={15} className="sn-caret" />
-            </button>
+          <nav className="sn-inline-nav" aria-label="Điều hướng chính">
+            <NavLink to="/" end className="sn-navlink">
+              Trang chủ
+            </NavLink>
 
-            {megaOpen && (
-              <div className="sn-mega" role="menu">
-                <div className="sn-mega__head">
-                  <div>
-                    <strong>Khu vực Homestay nổi bật</strong>
-                    <p>Chọn nhanh điểm đến phù hợp với lịch trình của bạn</p>
+            <div className="sn-header__mega-wrap" ref={megaRef}>
+              <button
+                type="button"
+                className={`sn-navlink sn-navlink--btn ${megaOpen ? "is-open" : ""}`}
+                aria-expanded={megaOpen}
+                onClick={() => setMegaOpen((prev) => !prev)}
+              >
+                <span>Điểm đến</span>
+                <ChevronDownIcon size={14} className="sn-caret" />
+              </button>
+
+              {megaOpen && (
+                <div className="sn-mega" role="menu">
+                  <div className="sn-mega__head">
+                    <div>
+                      <strong>Khám phá điểm đến</strong>
+                      <p>Chọn khu vực nghỉ dưỡng phù hợp với hành trình</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="sn-mega__all"
+                      onClick={() => selectArea("")}
+                    >
+                      Xem tất cả
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="sn-mega__all"
-                    onClick={() => selectArea("")}
-                  >
-                    Tất cả điểm đến
-                  </button>
+                  <div className="sn-mega__grid">
+                    {areas.length > 0 ? (
+                      areas.map((area) => (
+                        <button
+                          key={area}
+                          type="button"
+                          className="sn-mega__item"
+                          onClick={() => selectArea(area)}
+                        >
+                          <MapPinIcon size={15} />
+                          <span>{area}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <span className="sn-mega__empty">Đang tải điểm đến...</span>
+                    )}
+                  </div>
                 </div>
-                <div className="sn-mega__grid">
-                  {areas.length > 0 ? (
-                    areas.map((area) => (
-                      <button
-                        key={area}
-                        type="button"
-                        className="sn-mega__item"
-                        onClick={() => selectArea(area)}
-                      >
-                        <MapPinIcon size={15} />
-                        <span>{area}</span>
-                      </button>
-                    ))
-                  ) : (
-                    <span className="sn-mega__empty">Đang cập nhật khu vực...</span>
-                  )}
-                </div>
-              </div>
+              )}
+            </div>
+
+            {user && (
+              <NavLink to="/bookings" className="sn-navlink">
+                Lịch sử
+              </NavLink>
             )}
-          </div>
+            <a href="/#guide" className="sn-navlink">
+              Quy trình đặt
+            </a>
+            <a href="/#faq" className="sn-navlink">
+              Hỏi đáp
+            </a>
+          </nav>
 
           <div className="sn-header__actions">
             <Link
@@ -168,11 +164,11 @@ export default function Navbar() {
               title="Danh sách yêu thích"
             >
               <HeartIcon size={16} filled={wishlistCount > 0} />
-              <span className="sn-action-pill__label">Yêu thích</span>
+              <span className="sn-action-pill__label">Đã lưu</span>
               {wishlistCount > 0 && <span className="sn-badge-count">{wishlistCount}</span>}
             </Link>
 
-            <Link to="/cart" className="sn-action-pill sn-action-pill--cart" title="Giỏ đặt phòng">
+            <Link to="/cart" className="sn-action-pill" title="Giỏ đặt phòng">
               <CartIcon size={16} />
               <span className="sn-action-pill__label">Giỏ đặt</span>
               {cartCount > 0 && (
@@ -222,53 +218,30 @@ export default function Navbar() {
         </div>
       </div>
 
-      <nav className="sn-subnav" aria-label="Điều hướng chính">
-        <div className="sn-shell sn-subnav__inner">
-          <div className="sn-subnav__group">
-            <NavLink to="/" end className="sn-navlink">
-              Trang chủ
-            </NavLink>
-            <NavLink to="/cart" className="sn-navlink">
-              Giỏ đặt{cartCount > 0 ? ` (${cartCount})` : ""}
-            </NavLink>
-            <NavLink to="/?wishlist=1#explore" className="sn-navlink">
-              Đã lưu{wishlistCount > 0 ? ` (${wishlistCount})` : ""}
-            </NavLink>
-            {user && (
-              <NavLink to="/bookings" className="sn-navlink">
-                Lịch sử
+      {user?.role === "admin" && (
+        <div className="sn-admin-ribbon">
+          <div className="sn-shell sn-admin-ribbon__inner">
+            <span className="sn-admin-chip">
+              <ShieldCheckIcon size={13} />
+              Không gian Quản trị
+            </span>
+            <div className="sn-admin-ribbon__links">
+              <NavLink to="/admin/rooms" className="sn-admin-link">
+                Phòng Homestay
               </NavLink>
-            )}
-            <a href="/#guide" className="sn-navlink">
-              Hướng dẫn
-            </a>
-            <a href="/#faq" className="sn-navlink">
-              Hỏi đáp
-            </a>
-          </div>
-
-          {user?.role === "admin" && (
-            <div className="sn-subnav__admin">
-              <span className="sn-admin-chip">
-                <ShieldCheckIcon size={14} />
-                Quản trị
-              </span>
-              <NavLink to="/admin/rooms" className="sn-navlink sn-navlink--admin">
-                Phòng
+              <NavLink to="/admin/bookings" className="sn-admin-link">
+                Đơn đặt phòng
               </NavLink>
-              <NavLink to="/admin/bookings" className="sn-navlink sn-navlink--admin">
-                Đơn đặt
+              <NavLink to="/admin/stats" className="sn-admin-link">
+                Thống kê doanh thu
               </NavLink>
-              <NavLink to="/admin/stats" className="sn-navlink sn-navlink--admin">
-                Doanh thu
-              </NavLink>
-              <NavLink to="/admin/users" className="sn-navlink sn-navlink--admin">
+              <NavLink to="/admin/users" className="sn-admin-link">
                 Người dùng
               </NavLink>
             </div>
-          )}
+          </div>
         </div>
-      </nav>
+      )}
 
       <div className={`sn-drawer ${open ? "is-open" : ""}`}>
         <div className="sn-drawer__inner">

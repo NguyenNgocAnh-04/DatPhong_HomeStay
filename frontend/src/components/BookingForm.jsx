@@ -246,15 +246,18 @@ export default function BookingForm({ room, bookedDates = [] }) {
           </div>
         </div>
 
-        <label className="bk-field">
-          Ghi chú cho chủ nhà
+        <div className="bk-field">
+          <label htmlFor="booking-note" style={{ color: "var(--muted)" }}>
+            Ghi chú cho chủ nhà
+          </label>
           <textarea
+            id="booking-note"
             rows={2}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Ví dụ: Check-in trễ lúc 19:00, cần chuẩn bị thêm khăn..."
           />
-        </label>
+        </div>
 
         {nights > 0 && (
           <div className="bk-breakdown">

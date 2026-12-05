@@ -37,13 +37,13 @@ export function BrandLogoIcon({ size = 28 }) {
       />
       <path
         d="M15.8 27.5V21.5C15.8 20.6 16.5 20 17.3 20H18.7C19.5 20 20.2 20.6 20.2 21.5V27.5"
-        fill="#f58220"
+        fill="#d9623b"
       />
-      <circle cx="26.5" cy="11.5" r="3" fill="#ffb066" />
+      <circle cx="26.5" cy="11.5" r="3" fill="#e9a559" />
       <defs>
         <linearGradient id="snLogoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#08265d" />
-          <stop offset="1" stopColor="#075bde" />
+          <stop stopColor="#113b36" />
+          <stop offset="1" stopColor="#1f6b5f" />
         </linearGradient>
       </defs>
     </svg>

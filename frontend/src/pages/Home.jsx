@@ -30,8 +30,10 @@ const AMENITY_CHIPS = [
 ];
 const FALLBACK_HERO_IMG =
   "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80";
+const FALLBACK_SUB_IMG =
+  "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80";
 
-const HERO_WORDS = ["Đặt", "Homestay", "Đẹp", "•", "Giá", "Minh", "Bạch"];
+const HERO_WORDS = ["Chốn", "Nghỉ", "Bình", "Yên", "Cho", "Mọi", "Chuyến", "Đi"];
 
 const createInitialFilters = (locationParam = "") => ({
   location: locationParam,
@@ -59,7 +61,6 @@ export default function Home() {
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const [viewMode, setViewMode] = useState(urlWishlist ? "wishlist" : "all");
-  const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [toast, setToast] = useState("");
   const checkInRef = useRef(null);
 
@@ -163,7 +164,7 @@ export default function Home() {
     setApplied(nextFilters);
   };
 
-  const search = (e) => {
+  const applySearch = (e) => {
     e.preventDefault();
     if (Boolean(filters.checkIn) !== Boolean(filters.checkOut)) {
       return setFormError("Hãy chọn đủ cả ngày nhận và ngày trả phòng");
@@ -175,6 +176,8 @@ export default function Home() {
     setViewMode("all");
     setPage(1);
     setApplied({ ...filters });
+    const el = document.getElementById("explore");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
   const reset = () => {
@@ -190,7 +193,8 @@ export default function Home() {
   };
 
   const quickFilterLocation = (loc) => {
-    const next = { ...filters, location: loc };
+    const nextLoc = applied.location === loc ? "" : loc;
+    const next = { ...filters, location: nextLoc };
     setFilters(next);
     setApplied(next);
     setViewMode("all");
@@ -209,13 +213,11 @@ export default function Home() {
 
   const displayedRooms = viewMode === "wishlist" ? wishlistItems : data.rooms;
   const spotlightRoom = data.rooms[0];
-
-  const handleHeroMove = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 10;
-    const y = ((e.clientY - rect.top) / rect.height - 0.5) * -10;
-    setTilt({ x, y });
-  };
+  const secondaryRoom = data.rooms[1];
+  const featuredAreas =
+    areas.length > 0
+      ? areas.slice(0, 4)
+      : ["Đà Lạt, Lâm Đồng", "Sa Pa, Lào Cai", "Hội An, Quảng Nam", "Ba Vì, Hà Nội"];
 
   const handleToggleHeart = (e, room) => {
     e.preventDefault();
@@ -224,17 +226,6 @@ export default function Home() {
     setToast(added ? `Đã lưu "${room.name}" vào yêu thích` : `Đã bỏ lưu "${room.name}"`);
   };
 
-  const marqueeItems = useMemo(() => {
-    const base = [
-      ...(areas.length > 0 ? areas : ["Đà Lạt", "Sa Pa", "Phú Quốc", "Hội An"]),
-      "Wi-Fi tốc độ cao",
-      "Không gian bếp riêng",
-      "Ban công ngắm cảnh",
-      "BBQ sân vườn",
-    ];
-    return [...base, ...base];
-  }, [areas]);
-
   return (
     <main>
       <section className="sn-hero">
@@ -242,7 +233,7 @@ export default function Home() {
           <div>
             <span className="sn-hero__eyebrow">
               <SparklesIcon size={15} />
-              Nền tảng đặt phòng Homestay chuẩn xác &amp; trực quan
+              StayNest Boutique Homestay • Chọn lọc bản địa
             </span>
             <h1 className="sn-hero__title">
               {HERO_WORDS.map((word, idx) => (
@@ -256,195 +247,144 @@ export default function Home() {
               ))}
             </h1>
             <p className="sn-hero__lead">
-              Tìm Homestay phù hợp theo điểm đến, ngày nhận – trả phòng và tiện nghi yêu thích.
-              Kiểm tra lịch trống theo thời gian thực và đặt nhiều phòng chỉ trong một lần gửi.
+              Khám phá không gian nghỉ dưỡng ấm cúng giữa thiên nhiên và phố cổ. Kiểm tra lịch
+              trống theo thời gian thực và gộp nhiều phòng gọn nhẹ trong giỏ đặt.
             </p>
-            <div className="sn-hero__ctas">
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 24 }}>
               <a href="#explore" className="sn-btn sn-btn--primary">
-                Khám phá phòng ngay
+                Khám phá Homestay
                 <ArrowRightIcon size={17} />
               </a>
               <Link to="/cart" className="sn-btn sn-btn--hero-ghost">
-                Mở giỏ đặt phòng
+                Xem giỏ đặt phòng
               </Link>
             </div>
-            <div className="sn-hero__badges">
-              <span>
-                <CheckCircleIcon size={16} />
-                Lịch trống chống trùng tự động
-              </span>
-              <span>
-                <ClockIcon size={16} />
-                Check-in 14:00 • Check-out 12:00
-              </span>
-              <span>
-                <ShieldCheckIcon size={16} />
-                Hủy linh hoạt trước giờ nhận
-              </span>
+            <div className="sn-hero__stats-inline">
+              <div className="sn-hero-stat">
+                <strong>{data.total || 6}+</strong>
+                <span>Homestay chọn lọc</span>
+              </div>
+              <div className="sn-hero-stat">
+                <strong>{areas.length || 5}+</strong>
+                <span>Điểm đến du lịch</span>
+              </div>
+              <div className="sn-hero-stat">
+                <strong>14:00 – 12:00</strong>
+                <span>Giờ nhận &amp; trả chuẩn</span>
+              </div>
             </div>
           </div>
 
-          <div
-            className="sn-hero__visual"
-            onMouseMove={handleHeroMove}
-            onMouseLeave={() => setTilt({ x: 0, y: 0 })}
-          >
-            <div
-              className="sn-hero-card"
-              style={{
-                transform: `rotateX(${tilt.y}deg) rotateY(${tilt.x}deg)`,
-              }}
-            >
-              <div className="sn-hero-card__media">
+          <div className="sn-collage">
+            <div className="sn-collage__main">
+              <img
+                src={spotlightRoom?.images?.[0] || FALLBACK_HERO_IMG}
+                alt={spotlightRoom?.name || "Homestay nghỉ dưỡng nổi bật"}
+              />
+            </div>
+
+            <div className="sn-collage__side">
+              <div className="sn-collage__sub">
                 <img
-                  src={spotlightRoom?.images?.[0] || FALLBACK_HERO_IMG}
-                  alt={spotlightRoom?.name || "Homestay nổi bật"}
+                  src={secondaryRoom?.images?.[0] || FALLBACK_SUB_IMG}
+                  alt={secondaryRoom?.name || "Không gian homestay thư giãn"}
                 />
-                <span className="sn-hero-card__chip">
-                  <MapPinIcon size={13} />
-                  {spotlightRoom?.location || "Đà Lạt"}
-                </span>
               </div>
-              <div className="sn-hero-card__body">
-                <div>
-                  <strong>{spotlightRoom?.name || "Không gian nghỉ dưỡng chọn lọc"}</strong>
-                  <span>
-                    Tối đa {spotlightRoom?.maxGuests || 4} khách • Xác nhận giữ chỗ nhanh
-                  </span>
-                </div>
-                <div className="sn-hero-card__price">
-                  {spotlightRoom ? money(spotlightRoom.price) : "850.000 ₫"}
-                  <span> / đêm</span>
-                </div>
-              </div>
-            </div>
 
-            <div className="sn-hero-float sn-hero-float--top">
-              <div className="sn-hero-float__dot">
-                <CheckCircleIcon size={18} />
-              </div>
-              <div>
-                <strong>Giữ chỗ tức thì</strong>
-                <span>Khóa lịch chống đặt trùng</span>
-              </div>
-            </div>
-
-            <div className="sn-hero-float sn-hero-float--bottom">
-              <div className="sn-hero-float__dot sn-hero-float__dot--orange">
-                <CalendarIcon size={18} />
-              </div>
-              <div>
-                <strong>{data.total || 6}+ Homestay</strong>
-                <span>Kiểm tra ngày trống theo giờ</span>
-              </div>
+              <Link
+                to={spotlightRoom ? `/rooms/${spotlightRoom._id}` : "/#explore"}
+                className="sn-collage__spot"
+              >
+                <small>
+                  <MapPinIcon size={12} />
+                  {spotlightRoom?.location || "Gợi ý hôm nay"}
+                </small>
+                <strong>{spotlightRoom?.name || "Góc nghỉ dưỡng cuối tuần"}</strong>
+                <span>{spotlightRoom ? `${money(spotlightRoom.price)} / đêm` : "850.000 ₫ / đêm"}</span>
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="sn-shortcuts-wrap">
-        <div className="sn-shell sn-shortcuts">
-          <button
-            type="button"
-            className="sn-shortcut-card"
-            onClick={() => {
-              const el = document.getElementById("explore");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-              setTimeout(() => checkInRef.current?.focus(), 350);
-            }}
-          >
-            <div className="sn-shortcut-card__icon">
-              <CalendarIcon size={21} />
-            </div>
-            <div>
-              <strong>Tìm theo ngày trống</strong>
-              <span>Tự động ẩn phòng đã có khách đặt</span>
-            </div>
-          </button>
+      <div className="sn-dock-wrap">
+        <div className="sn-shell">
+          <form className="sn-search-dock" onSubmit={applySearch}>
+            <label className="sn-field">
+              Điểm đến
+              <select value={filters.location} onChange={set("location")}>
+                <option value="">Tất cả điểm đến</option>
+                {areas.map((a) => (
+                  <option key={a} value={a}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <button
-            type="button"
-            className="sn-shortcut-card"
-            onClick={() => {
-              setViewMode("wishlist");
-              const el = document.getElementById("explore");
-              if (el) el.scrollIntoView({ behavior: "smooth" });
-            }}
-          >
-            <div className="sn-shortcut-card__icon sn-shortcut-card__icon--orange">
-              <HeartIcon size={21} filled={wishlistItems.length > 0} />
-            </div>
-            <div>
-              <strong>Homestay đã lưu ({wishlistItems.length})</strong>
-              <span>Xem lại danh sách phòng yêu thích</span>
-            </div>
-          </button>
+            <label className="sn-field">
+              Nhận phòng
+              <input
+                ref={checkInRef}
+                type="date"
+                min={todayStr()}
+                value={filters.checkIn}
+                onChange={setCheckIn}
+              />
+            </label>
 
-          <Link to="/cart" className="sn-shortcut-card">
-            <div className="sn-shortcut-card__icon sn-shortcut-card__icon--emerald">
-              <SparklesIcon size={21} />
-            </div>
-            <div>
-              <strong>Giỏ đặt nhiều phòng</strong>
-              <span>Gộp đơn &amp; kiểm tra trùng lịch</span>
-            </div>
-          </Link>
+            <label className="sn-field">
+              Trả phòng
+              <input
+                type="date"
+                min={filters.checkIn ? addDays(filters.checkIn, 1) : todayStr()}
+                value={filters.checkOut}
+                onChange={set("checkOut")}
+              />
+            </label>
 
-          <Link to="/bookings" className="sn-shortcut-card">
-            <div className="sn-shortcut-card__icon">
-              <ShieldCheckIcon size={21} />
-            </div>
-            <div>
-              <strong>Theo dõi &amp; Hủy đơn</strong>
-              <span>Quản lý lịch sử đặt phòng cá nhân</span>
-            </div>
-          </Link>
-        </div>
-      </section>
+            <label className="sn-field">
+              Số khách
+              <input
+                type="number"
+                min="1"
+                placeholder="Bất kỳ"
+                value={filters.guests}
+                onChange={set("guests")}
+              />
+            </label>
 
-      <section className="sn-metrics-band" data-reveal="">
-        <div className="sn-shell sn-metrics-grid">
-          <div className="sn-metric-box">
-            <strong>{data.total || 6}+</strong>
-            <span>Homestay đang sẵn sàng</span>
-          </div>
-          <div className="sn-metric-box">
-            <strong>{areas.length || 4}+</strong>
-            <span>Điểm đến du lịch nổi bật</span>
-          </div>
-          <div className="sn-metric-box">
-            <strong>14:00 – 12:00</strong>
-            <span>Khung giờ lưu trú chuẩn</span>
-          </div>
-          <div className="sn-metric-box">
-            <strong>100%</strong>
-            <span>Giá niêm yết không phí ẩn</span>
-          </div>
-        </div>
-      </section>
-
-      <section className="sn-marquee-section" aria-label="Điểm đến và tiện nghi nổi bật">
-        <div className="sn-marquee">
-          {marqueeItems.map((item, idx) => (
-            <button
-              key={`${item}-${idx}`}
-              type="button"
-              className="sn-marquee__pill"
-              onClick={() => {
-                if (areas.includes(item)) {
-                  quickFilterLocation(item);
-                } else {
-                  const keyword = item.split(" ")[0];
-                  toggleAmenityChip(keyword === "Không" ? "Bếp" : keyword);
-                  const el = document.getElementById("explore");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                }
-              }}
-            >
-              <MapPinIcon size={14} />
-              <span>{item}</span>
+            <button type="submit" className="sn-btn sn-btn--primary">
+              <SearchIcon size={16} />
+              Tìm phòng
             </button>
-          ))}
+          </form>
+        </div>
+      </div>
+
+      <section className="sn-dest-band" data-reveal="">
+        <div className="sn-shell">
+          <div className="sn-dest-grid">
+            {featuredAreas.map((area) => {
+              const active = applied.location === area;
+              return (
+                <button
+                  key={area}
+                  type="button"
+                  className={`sn-dest-card ${active ? "is-active" : ""}`}
+                  onClick={() => quickFilterLocation(area)}
+                >
+                  <div className="sn-dest-card__icon">
+                    <MapPinIcon size={19} />
+                  </div>
+                  <div>
+                    <strong>{area}</strong>
+                    <span>{active ? "Đang lọc khu vực này" : "Xem Homestay còn trống"}</span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
@@ -452,8 +392,8 @@ export default function Home() {
         <div className="sn-shell">
           <div className="sn-section-head" data-reveal="">
             <div>
-              <span className="sn-eyebrow">Khám phá phòng</span>
-              <h2>Tìm kiếm &amp; chọn Homestay phù hợp</h2>
+              <span className="sn-eyebrow">Bộ sưu tập phòng</span>
+              <h2>Homestay sẵn sàng đón bạn</h2>
               <p>
                 {viewMode === "wishlist"
                   ? `${wishlistItems.length} phòng trong danh sách yêu thích của bạn`
@@ -480,280 +420,291 @@ export default function Home() {
             </div>
           </div>
 
-          <form className="sn-filter-panel" onSubmit={search} data-reveal="">
-            <div className="sn-filter-grid">
-              <label className="sn-field">
-                Khu vực
-                <select value={filters.location} onChange={set("location")}>
-                  <option value="">Tất cả khu vực</option>
-                  {areas.map((a) => (
-                    <option key={a} value={a}>
-                      {a}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="sn-field">
-                Nhận phòng
-                <input
-                  ref={checkInRef}
-                  type="date"
-                  min={todayStr()}
-                  value={filters.checkIn}
-                  onChange={setCheckIn}
-                />
-              </label>
-
-              <label className="sn-field">
-                Trả phòng
-                <input
-                  type="date"
-                  min={filters.checkIn ? addDays(filters.checkIn, 1) : todayStr()}
-                  value={filters.checkOut}
-                  onChange={set("checkOut")}
-                />
-              </label>
-
-              <label className="sn-field">
-                Số khách
-                <input
-                  type="number"
-                  min="1"
-                  placeholder="Bất kỳ"
-                  value={filters.guests}
-                  onChange={set("guests")}
-                />
-              </label>
-
-              <label className="sn-field">
-                Tên / địa chỉ
-                <input
-                  placeholder="Tìm theo tên phòng hoặc đường"
-                  value={filters.keyword}
-                  onChange={set("keyword")}
-                />
-              </label>
-
-              <label className="sn-field">
-                Giá từ (VND)
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={filters.minPrice}
-                  onChange={set("minPrice")}
-                />
-              </label>
-
-              <label className="sn-field">
-                Giá đến (VND)
-                <input
-                  type="number"
-                  min="0"
-                  placeholder="Không giới hạn"
-                  value={filters.maxPrice}
-                  onChange={set("maxPrice")}
-                />
-              </label>
-
-              <label className="sn-field">
-                Sắp xếp
-                <select value={filters.sort} onChange={set("sort")}>
-                  <option value="newest">Mới nhất</option>
-                  <option value="priceAsc">Giá tăng dần</option>
-                  <option value="priceDesc">Giá giảm dần</option>
-                  <option value="name">Tên A-Z</option>
-                </select>
-              </label>
-            </div>
-
-            <div className="sn-amenity-bar">
-              <div className="sn-chip-list">
-                {AMENITY_CHIPS.map((chip) => {
-                  const active = selectedAmenities.some(
-                    (item) => item.toLowerCase() === chip.toLowerCase()
-                  );
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      className={`sn-chip ${active ? "is-selected" : ""}`}
-                      onClick={() => toggleAmenityChip(chip)}
-                    >
-                      {chip}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="sn-filter-actions">
-                <button type="button" className="sn-btn sn-btn--outline sn-btn--sm" onClick={reset}>
-                  Xóa lọc
-                </button>
-                <button type="submit" className="sn-btn sn-btn--primary sn-btn--sm">
-                  <SearchIcon size={15} />
-                  Tìm phòng
-                </button>
-              </div>
-            </div>
-          </form>
-
           {formError && <p className="banner err">{formError}</p>}
           {error && <p className="banner err">{error}</p>}
 
-          {viewMode === "all" && loading ? (
-            <RoomCardSkeleton count={6} />
-          ) : displayedRooms.length === 0 ? (
-            <div className="empty-box">
-              <p style={{ margin: "0 0 12px" }}>
-                {viewMode === "wishlist"
-                  ? "Bạn chưa lưu Homestay nào vào danh sách yêu thích."
-                  : "Không tìm thấy phòng phù hợp với điều kiện lọc hiện tại."}
-              </p>
-              <button type="button" className="sn-btn sn-btn--outline sn-btn--sm" onClick={reset}>
-                {viewMode === "wishlist" ? "Xem tất cả phòng" : "Đặt lại bộ lọc"}
-              </button>
-            </div>
-          ) : (
-            <div className="sn-room-grid">
-              {displayedRooms.map((r) => {
-                const liked = wishlistItems.some((item) => item._id === r._id);
-                return (
-                  <article className="sn-room-card" key={r._id}>
-                    <div className="sn-room-card__thumb">
-                      <Link to={`/rooms/${r._id}${detailQuery ? `?${detailQuery}` : ""}`}>
-                        <img
-                          src={r.images?.[0] || FALLBACK_HERO_IMG}
-                          alt={r.name}
-                        />
-                      </Link>
-                      <div className="sn-room-card__shade" />
-                      <span className="sn-room-card__loc">
-                        <MapPinIcon size={13} />
-                        {r.location}
-                      </span>
-                      <button
-                        type="button"
-                        className={`sn-heart-btn ${liked ? "is-liked" : ""}`}
-                        aria-label={liked ? "Bỏ yêu thích" : "Lưu vào yêu thích"}
-                        onClick={(e) => handleToggleHeart(e, r)}
-                      >
-                        <HeartIcon size={17} filled={liked} />
-                      </button>
-                    </div>
+          <div className="sn-explore-layout">
+            <aside className="sn-filter-sidebar">
+              <div className="sn-filter-sidebar__head">
+                <h3>Bộ lọc chi tiết</h3>
+                <button
+                  type="button"
+                  className="sn-btn sn-btn--outline sn-btn--sm"
+                  onClick={reset}
+                >
+                  Xóa lọc
+                </button>
+              </div>
 
-                    <div className="sn-room-card__body">
-                      <div className="sn-room-card__top">
-                        <h3 className="sn-room-card__title">{r.name}</h3>
-                        <span className="sn-status-pill sn-status-pill--ok">Sẵn sàng</span>
-                      </div>
+              <form onSubmit={applySearch} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <label className="sn-field">
+                  Từ khóa tên / địa chỉ
+                  <input
+                    placeholder="Ví dụ: Gác Mái, Villa..."
+                    value={filters.keyword}
+                    onChange={set("keyword")}
+                  />
+                </label>
 
-                      <div className="sn-room-card__meta">
-                        <span>
-                          <UsersIcon size={14} />
-                          Tối đa {r.maxGuests} khách
-                        </span>
-                      </div>
+                <div className="sn-price-row">
+                  <label className="sn-field">
+                    Giá từ
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={filters.minPrice}
+                      onChange={set("minPrice")}
+                    />
+                  </label>
+                  <label className="sn-field">
+                    Giá đến
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Tối đa"
+                      value={filters.maxPrice}
+                      onChange={set("maxPrice")}
+                    />
+                  </label>
+                </div>
 
-                      {r.amenities?.length > 0 && (
-                        <div className="sn-room-card__tags">
-                          {r.amenities.slice(0, 3).map((item) => (
-                            <span className="sn-tag-mini" key={item}>
-                              {item}
-                            </span>
-                          ))}
-                          {r.amenities.length > 3 && (
-                            <span className="sn-tag-mini">+{r.amenities.length - 3}</span>
-                          )}
-                        </div>
-                      )}
+                <label className="sn-field">
+                  Sắp xếp kết quả
+                  <select value={filters.sort} onChange={set("sort")}>
+                    <option value="newest">Mới nhất</option>
+                    <option value="priceAsc">Giá thấp đến cao</option>
+                    <option value="priceDesc">Giá cao đến thấp</option>
+                    <option value="name">Tên A-Z</option>
+                  </select>
+                </label>
 
-                      <div className="sn-room-card__foot">
-                        <div className="sn-price">
-                          <strong>{money(r.price)}</strong>
-                          <span>/ đêm</span>
-                        </div>
-                        <Link
-                          to={`/rooms/${r._id}${detailQuery ? `?${detailQuery}` : ""}`}
-                          className="sn-btn sn-btn--navy sn-btn--sm"
+                <div>
+                  <span
+                    style={{
+                      display: "block",
+                      fontSize: "0.78rem",
+                      fontWeight: 700,
+                      color: "var(--muted)",
+                      marginBottom: 7,
+                    }}
+                  >
+                    Tiện nghi mong muốn
+                  </span>
+                  <div className="sn-chip-list">
+                    {AMENITY_CHIPS.map((chip) => {
+                      const active = selectedAmenities.some(
+                        (item) => item.toLowerCase() === chip.toLowerCase()
+                      );
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          className={`sn-chip ${active ? "is-selected" : ""}`}
+                          onClick={() => toggleAmenityChip(chip)}
                         >
-                          Xem &amp; Đặt phòng
-                        </Link>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                          {chip}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-          {viewMode === "all" && (
-            <Pagination
-              page={page}
-              totalPages={data.totalPages}
-              onChange={(nextPage) => {
-                setPage(nextPage);
-                const el = document.getElementById("explore");
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }}
-            />
-          )}
-        </div>
-      </section>
+                <button type="submit" className="sn-btn sn-btn--navy sn-btn--sm">
+                  Áp dụng bộ lọc
+                </button>
+              </form>
+            </aside>
 
-      <section id="guide" className="sn-section sn-section--sky">
-        <div className="sn-shell">
-          <div className="sn-section-head" data-reveal="">
             <div>
-              <span className="sn-eyebrow">Quy trình 4 bước</span>
-              <h2>Hướng dẫn đặt phòng Homestay nhanh chóng</h2>
-              <p>Rõ ràng từ bước lọc ngày trống đến nhận phòng đúng giờ</p>
+              {viewMode === "all" && loading ? (
+                <RoomCardSkeleton count={4} />
+              ) : displayedRooms.length === 0 ? (
+                <div className="empty-box">
+                  <p style={{ margin: "0 0 12px" }}>
+                    {viewMode === "wishlist"
+                      ? "Bạn chưa lưu Homestay nào vào danh sách yêu thích."
+                      : "Không tìm thấy phòng phù hợp với điều kiện lọc hiện tại."}
+                  </p>
+                  <button type="button" className="sn-btn sn-btn--outline sn-btn--sm" onClick={reset}>
+                    {viewMode === "wishlist" ? "Xem tất cả phòng" : "Đặt lại bộ lọc"}
+                  </button>
+                </div>
+              ) : (
+                <div className="sn-room-grid">
+                  {displayedRooms.map((r) => {
+                    const liked = wishlistItems.some((item) => item._id === r._id);
+                    return (
+                      <article className="sn-room-card" key={r._id}>
+                        <div className="sn-room-card__thumb">
+                          <Link to={`/rooms/${r._id}${detailQuery ? `?${detailQuery}` : ""}`}>
+                            <img
+                              src={r.images?.[0] || FALLBACK_HERO_IMG}
+                              alt={r.name}
+                            />
+                          </Link>
+                          <div className="sn-room-card__shade" />
+                          <span className="sn-room-card__loc">
+                            <MapPinIcon size={13} />
+                            {r.location}
+                          </span>
+                          <button
+                            type="button"
+                            className={`sn-heart-btn ${liked ? "is-liked" : ""}`}
+                            aria-label={liked ? "Bỏ yêu thích" : "Lưu vào yêu thích"}
+                            onClick={(e) => handleToggleHeart(e, r)}
+                          >
+                            <HeartIcon size={17} filled={liked} />
+                          </button>
+                        </div>
+
+                        <div className="sn-room-card__body">
+                          <div className="sn-room-card__top">
+                            <h3 className="sn-room-card__title">{r.name}</h3>
+                            <span className="sn-status-pill sn-status-pill--ok">Sẵn sàng</span>
+                          </div>
+
+                          <div className="sn-room-card__meta">
+                            <span>
+                              <UsersIcon size={14} />
+                              Tối đa {r.maxGuests} khách
+                            </span>
+                          </div>
+
+                          {r.amenities?.length > 0 && (
+                            <div className="sn-room-card__tags">
+                              {r.amenities.slice(0, 3).map((item) => (
+                                <span className="sn-tag-mini" key={item}>
+                                  {item}
+                                </span>
+                              ))}
+                              {r.amenities.length > 3 && (
+                                <span className="sn-tag-mini">+{r.amenities.length - 3}</span>
+                              )}
+                            </div>
+                          )}
+
+                          <div className="sn-room-card__foot">
+                            <div className="sn-price">
+                              <strong>{money(r.price)}</strong>
+                              <span>/ đêm</span>
+                            </div>
+                            <Link
+                              to={`/rooms/${r._id}${detailQuery ? `?${detailQuery}` : ""}`}
+                              className="sn-btn sn-btn--navy sn-btn--sm"
+                            >
+                              Xem &amp; Đặt phòng
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+
+              {viewMode === "all" && (
+                <Pagination
+                  page={page}
+                  totalPages={data.totalPages}
+                  onChange={(nextPage) => {
+                    setPage(nextPage);
+                    const el = document.getElementById("explore");
+                    if (el) el.scrollIntoView({ behavior: "smooth" });
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="guide" className="sn-section sn-section--sand">
+        <div className="sn-shell sn-timeline-split" data-reveal="">
+          <div>
+            <span className="sn-eyebrow">Trải nghiệm mượt mà</span>
+            <h2
+              style={{
+                margin: "6px 0 10px",
+                fontFamily: "var(--font-serif)",
+                color: "var(--navy-900)",
+                fontSize: "clamp(1.5rem, 2.5vw, 2rem)",
+              }}
+            >
+              Đặt phòng dễ dàng theo quy trình 4 bước
+            </h2>
+            <p style={{ margin: 0, color: "var(--muted)" }}>
+              Mọi thao tác tìm phòng trống, gộp đơn vào giỏ và theo dõi duyệt đơn đều minh bạch
+              theo thời gian thực.
+            </p>
+
+            <div className="sn-promise-list">
+              <div className="sn-promise-card">
+                <ShieldCheckIcon size={20} />
+                <div>
+                  <strong>Khóa lịch chống đặt trùng</strong>
+                  <p>Phòng đang giữ bởi khách khác tự động ẩn khi bạn chọn ngày phù hợp.</p>
+                </div>
+              </div>
+              <div className="sn-promise-card">
+                <ClockIcon size={20} />
+                <div>
+                  <strong>Nhận phòng 14:00 • Trả phòng 12:00</strong>
+                  <p>Khoảng thời gian chuẩn giúp vệ sinh, khử khuẩn chu đáo giữa hai đoàn khách.</p>
+                </div>
+              </div>
+              <div className="sn-promise-card">
+                <CalendarIcon size={20} />
+                <div>
+                  <strong>Hủy đơn linh hoạt trước giờ nhận</strong>
+                  <p>Chủ động hủy trực tiếp trong Lịch sử đặt phòng khi kế hoạch thay đổi.</p>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="sn-guide-grid" data-reveal="">
-            <div className="sn-step-card">
-              <div className="sn-step-card__num">01</div>
-              <h3>Chọn điểm đến &amp; ngày</h3>
-              <p>Lọc theo khu vực, ngày nhận – trả phòng, số lượng khách và tiện nghi mong muốn.</p>
-              <div className="sn-step-card__tip">
-                Mẹo: Chọn đủ ngày để hệ thống loại bỏ phòng đã có lịch trùng.
+          <div className="sn-timeline">
+            <div className="sn-timeline-step">
+              <div className="sn-timeline-step__num">01</div>
+              <div>
+                <h3>Tìm theo điểm đến &amp; ngày đi</h3>
+                <p>Nhập ngày nhận – trả phòng tại thanh tìm kiếm nhanh hoặc chọn thẻ khu vực để lọc phòng trống.</p>
+                <small>Gợi ý: Kết hợp bộ lọc giá và chip tiện nghi bên trái.</small>
               </div>
             </div>
 
-            <div className="sn-step-card">
-              <div className="sn-step-card__num">02</div>
-              <h3>Xem chi tiết &amp; lịch trống</h3>
-              <p>Kiểm tra bộ ảnh thực tế, mô tả tiện nghi và danh sách các ngày đã được đặt.</p>
-              <div className="sn-step-card__tip">
-                Mẹo: Nhấn nút trái tim để lưu nhanh các phòng ưng ý để so sánh.
+            <div className="sn-timeline-step">
+              <div className="sn-timeline-step__num">02</div>
+              <div>
+                <h3>Kiểm tra ảnh &amp; lịch đã đặt</h3>
+                <p>Xem album ảnh chi tiết từng góc phòng cùng các khung ngày đã có khách giữ chỗ trước đó.</p>
+                <small>Gợi ý: Nhấn nút trái tim để lưu nhanh phòng ưng ý.</small>
               </div>
             </div>
 
-            <div className="sn-step-card">
-              <div className="sn-step-card__num">03</div>
-              <h3>Đặt ngay hoặc Giỏ đặt</h3>
-              <p>Gửi đơn trực tiếp hoặc thêm nhiều phòng vào Giỏ đặt để kiểm tra trùng giờ &amp; gửi 1 lần.</p>
-              <div className="sn-step-card__tip">
-                Mẹo: Ghi chú giờ dự kiến đến giúp chủ nhà chuẩn bị phòng chu đáo hơn.
+            <div className="sn-timeline-step">
+              <div className="sn-timeline-step__num">03</div>
+              <div>
+                <h3>Đặt ngay hoặc gộp vào Giỏ đặt</h3>
+                <p>Gửi đơn tức thì hoặc lưu nhiều phòng vào Giỏ đặt để kiểm tra giao nhau khung giờ và thanh toán một lượt.</p>
+                <small>Gợi ý: Chọn chip ghi chú nhanh giờ đến hoặc yêu cầu gối/gửi xe.</small>
               </div>
             </div>
 
-            <div className="sn-step-card">
-              <div className="sn-step-card__num">04</div>
-              <h3>Theo dõi &amp; Check-in</h3>
-              <p>Kiểm tra trạng thái đơn tại Lịch sử đặt phòng và nhận phòng lúc 14:00.</p>
-              <div className="sn-step-card__tip">
-                Mẹo: Bạn có thể hủy đơn chủ động trước thời điểm nhận phòng.
+            <div className="sn-timeline-step">
+              <div className="sn-timeline-step__num">04</div>
+              <div>
+                <h3>Theo dõi trạng thái &amp; check-in</h3>
+                <p>Kiểm tra đơn chuyển từ Chờ duyệt sang Đã xác nhận trong trang Lịch sử trước khi khởi hành.</p>
+                <small>Gợi ý: Mang theo CCCD khớp thông tin tài khoản khi nhận phòng.</small>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="sn-section">
-        <div className="sn-shell sn-info-cols" data-reveal="">
+      <section id="faq" className="sn-section">
+        <div className="sn-shell sn-tips-faq-grid" data-reveal="">
           <div className="sn-panel">
             <h3>Trạng thái xử lý đơn đặt phòng</h3>
             <div className="sn-legend-list">
@@ -761,121 +712,106 @@ export default function Home() {
                 <span className="bk-badge bk-badge--pending">Chờ duyệt</span>
                 <div>
                   <strong>Đơn mới gửi từ khách hàng</strong>
-                  <p>Phòng được giữ khung giờ tạm thời trong lúc chờ Quản trị viên xác nhận.</p>
+                  <p>Khung ngày của bạn đã được giữ tạm thời chờ Quản trị viên xác nhận.</p>
                 </div>
               </div>
               <div className="sn-legend-item">
                 <span className="bk-badge bk-badge--confirmed">Đã xác nhận</span>
                 <div>
-                  <strong>Sẵn sàng đón bạn đúng ngày giờ</strong>
-                  <p>Đơn đã được duyệt hoàn tất và ghi nhận doanh thu trên hệ thống.</p>
+                  <strong>Homestay sẵn sàng đón khách</strong>
+                  <p>Yêu cầu đã được duyệt hoàn tất và lưu trong lịch sử chuyến đi của bạn.</p>
                 </div>
               </div>
               <div className="sn-legend-item">
                 <span className="bk-badge bk-badge--cancelled">Đã hủy</span>
                 <div>
-                  <strong>Đơn đã được hủy hoặc từ chối</strong>
-                  <p>Khung giờ tự động được mở lại ngay để khách khác có thể đặt.</p>
+                  <strong>Đã hủy hoặc từ chối</strong>
+                  <p>Lịch trống tự động mở lại ngay để khách hàng khác có thể đặt phòng.</p>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="sn-panel">
-            <h3>Cần lưu ý trước khi nhận phòng</h3>
-            <div className="sn-check-list">
-              <div className="sn-check-item">
-                <CheckCircleIcon size={18} />
-                <span>Mang theo CCCD / Hộ chiếu trùng khớp thông tin người đặt phòng.</span>
+          <div>
+            <div className="sn-section-head" style={{ marginBottom: 16 }}>
+              <div>
+                <span className="sn-eyebrow">Hỏi đáp</span>
+                <h2 style={{ fontSize: "1.65rem" }}>Câu hỏi thường gặp</h2>
               </div>
-              <div className="sn-check-item">
-                <CheckCircleIcon size={18} />
-                <span>Giờ nhận phòng từ 14:00 và trả phòng trước 12:00 để đảm bảo vệ sinh phòng.</span>
-              </div>
-              <div className="sn-check-item">
-                <CheckCircleIcon size={18} />
-                <span>Kiểm tra số khách không vượt quá sức chứa tối đa của mỗi Homestay.</span>
-              </div>
-              <div className="sn-check-item">
-                <CheckCircleIcon size={18} />
-                <span>Nếu đổi kế hoạch, hãy vào mục Lịch sử để hủy đơn trước giờ nhận phòng.</span>
-              </div>
+            </div>
+
+            <div className="sn-faq-list">
+              <details className="sn-faq-item">
+                <summary>
+                  Chức năng Giỏ đặt phòng khác gì so với Đặt ngay?
+                  <span className="sn-faq-plus">+</span>
+                </summary>
+                <p>
+                  Nếu bạn muốn đặt nhiều phòng cho gia đình hoặc chia nhiều chặng khác nhau,
+                  Giỏ đặt tự động phát hiện đơn trùng khung giờ và cho phép gửi toàn bộ chỉ với
+                  một nút bấm.
+                </p>
+              </details>
+
+              <details className="sn-faq-item">
+                <summary>
+                  Tôi cần chuẩn bị gì khi tới nhận phòng Homestay?
+                  <span className="sn-faq-plus">+</span>
+                </summary>
+                <p>
+                  Vui lòng mang theo CCCD hoặc hộ chiếu của người đứng tên đặt phòng, nhận phòng
+                  từ 14:00 và kiểm tra trạng thái đơn Đã xác nhận trong mục Lịch sử.
+                </p>
+              </details>
+
+              <details className="sn-faq-item">
+                <summary>
+                  Làm sao để biết phòng có trống vào cuối tuần này không?
+                  <span className="sn-faq-plus">+</span>
+                </summary>
+                <p>
+                  Bạn chỉ cần chọn Ngày nhận phòng và Ngày trả phòng trên thanh tìm kiếm hoặc xem
+                  trực tiếp mục Tình trạng lịch đặt sắp tới trong trang Chi tiết phòng.
+                </p>
+              </details>
+
+              <details className="sn-faq-item">
+                <summary>
+                  Khi thay đổi kế hoạch, tôi có thể tự hủy đơn đặt phòng không?
+                  <span className="sn-faq-plus">+</span>
+                </summary>
+                <p>
+                  Có. Miễn là chưa qua thời điểm nhận phòng, bạn có thể nhấn Hủy đơn trực tiếp
+                  tại trang Lịch sử đặt phòng.
+                </p>
+              </details>
             </div>
           </div>
         </div>
       </section>
 
-      <section id="faq" className="sn-section sn-section--sky">
-        <div className="sn-shell" data-reveal="">
-          <div className="sn-section-head">
-            <div>
-              <span className="sn-eyebrow">Giải đáp thắc mắc</span>
-              <h2>Câu hỏi thường gặp</h2>
-            </div>
-          </div>
-
-          <div className="sn-faq-list">
-            <details className="sn-faq-item">
-              <summary>
-                Tại sao hệ thống đặt giờ nhận phòng 14:00 và trả phòng 12:00?
-                <span className="sn-faq-plus">+</span>
-              </summary>
-              <p>
-                Khoảng thời gian 2 giờ từ 12:00 đến 14:00 giúp đội ngũ Homestay dọn dẹp, khử
-                khuẩn và chuẩn bị tiện nghi sạch sẽ nhất cho đoàn khách tiếp theo.
-              </p>
-            </details>
-
-            <details className="sn-faq-item">
-              <summary>
-                Chức năng Giỏ đặt phòng có tác dụng gì khác với Đặt ngay?
-                <span className="sn-faq-plus">+</span>
-              </summary>
-              <p>
-                Khi bạn đi nhóm đông hoặc lên lịch nhiều chặng ở nhiều phòng khác nhau, Giỏ đặt
-                giúp lưu tạm các phòng, tự kiểm tra trùng khung giờ giữa các đơn và gửi hàng loạt
-                chỉ với một thao tác.
-              </p>
-            </details>
-
-            <details className="sn-faq-item">
-              <summary>
-                Tôi có thể hủy đơn sau khi đã gửi yêu cầu đặt phòng không?
-                <span className="sn-faq-plus">+</span>
-              </summary>
-              <p>
-                Có. Chỉ cần truy cập trang Lịch sử đặt phòng trước thời điểm nhận phòng diễn ra,
-                bạn có thể nhấn Hủy đơn trực tiếp trên hệ thống.
-              </p>
-            </details>
-
-            <details className="sn-faq-item">
-              <summary>
-                Nếu hai người đặt cùng một phòng vào cùng khung ngày thì sao?
-                <span className="sn-faq-plus">+</span>
-              </summary>
-              <p>
-                Backend áp dụng cơ chế khóa theo từng phòng kết hợp kiểm tra giao nhau thời gian,
-                đảm bảo đơn gửi sau nếu bị trùng sẽ nhận thông báo rõ ràng mà không bao giờ đặt đè.
-              </p>
-            </details>
-          </div>
-        </div>
-      </section>
-
-      <section className="sn-section">
+      <section className="sn-section sn-section--sand">
         <div className="sn-shell" data-reveal="">
           <div className="sn-cta-banner">
             <div>
-              <h2>Sẵn sàng cho kỳ nghỉ tiếp theo?</h2>
+              <h2>Bắt đầu lên lịch kỳ nghỉ của bạn ngay hôm nay</h2>
               <p>
-                Chọn điểm đến yêu thích hoặc kiểm tra các phòng bạn đã thêm vào Giỏ đặt ngay hôm nay.
+                Hàng loạt không gian nghỉ dưỡng tinh tế tại Đà Lạt, Sa Pa, Hội An đang sẵn sàng.
               </p>
             </div>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <a href="#explore" className="sn-btn sn-btn--primary">
-                Tìm phòng ngay
-              </a>
+              <button
+                type="button"
+                className="sn-btn sn-btn--primary"
+                onClick={() => {
+                  const el = document.getElementById("explore");
+                  if (el) el.scrollIntoView({ behavior: "smooth" });
+                  setTimeout(() => checkInRef.current?.focus(), 350);
+                }}
+              >
+                <CheckCircleIcon size={17} />
+                Chọn ngày đi ngay
+              </button>
               <Link to="/bookings" className="sn-btn sn-btn--hero-ghost">
                 Xem lịch sử đơn
               </Link>
